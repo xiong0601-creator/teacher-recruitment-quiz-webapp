@@ -414,15 +414,30 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const clear = body.clear === true;
-      if (!clear && !isPlainObject(body.records) && !isPlainObject(body.fixes) && !isPlainObject(body.chats)) {
+      if (!clear && !isPlainObject(body.records) && !isPlainObject(body.fixes) && !isPlainObject(body.chats) && !isPlainObject(body.positions)) {
         sendJson(res, 400, { ok: false, message: '进度数据格式不对' });
         return;
       }
+      // 兼容旧版页面：旧版 POST 里没有 positions，不能因此把服务端已有位置清空。
+      let previous = null;
+      try {
+        previous = await readProgress();
+      } catch (e) {
+        previous = null;
+      }
+      const hasPositions = Object.prototype.hasOwnProperty.call(body, 'positions');
+      const incomingPositions = isPlainObject(body.positions) ? body.positions : null;
+      const positions = clear
+        ? {}
+        : (hasPositions && incomingPositions !== null
+            ? incomingPositions
+            : (isPlainObject(previous && previous.positions) ? previous.positions : {}));
       const progress = {
         version: 1,
         records: clear ? {} : (isPlainObject(body.records) ? body.records : {}),
         fixes: clear ? {} : (isPlainObject(body.fixes) ? body.fixes : {}),
         chats: clear ? {} : (isPlainObject(body.chats) ? body.chats : {}),
+        positions,
         updatedAt: Date.now(),
         clearedAt: clear ? Date.now() : undefined
       };
