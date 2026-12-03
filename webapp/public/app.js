@@ -508,33 +508,35 @@
     var changed = false;
     keys.forEach(function (key) {
       var queue = queueForSource(key);
+      var existing = state.positions[key];
       var latest = null;
       var latestIdx = -1;
+      var latestStamp = 0;
       for (var i = 0; i < queue.length; i++) {
         var rec = getRecord(queue[i].id);
         if (!rec || !rec.times) continue;
-        if (!latest || (Number(rec.updatedAt) || 0) >= (Number(latest.updatedAt) || 0)) {
+        // 已有位置时只看“顺序练习”留下的时间，避免错题/随机练习把进度带跑。
+        var stamp = existing ? Number(rec.seqUpdatedAt) || 0 : Number(rec.updatedAt) || 0;
+        if (!stamp) continue;
+        if (!latest || stamp >= latestStamp) {
           latest = rec;
           latestIdx = i;
+          latestStamp = stamp;
         }
       }
       if (!latest || latestIdx < 0) return;
-      var existing = state.positions[key];
       if (existing) {
+        if (latestStamp <= (Number(existing.updatedAt) || 0)) return;
         var existingIdx = positionIndex(queue, existing);
-        var latestAt = Number(latest.updatedAt) || 0;
-        var existingAt = Number(existing.updatedAt) || 0;
-        // 只允许把位置往前补，不能被错题重练等更早的作答拉回旧位置。
         if (existingIdx >= 0 && latestIdx < existingIdx) return;
         if (existingIdx >= 0 && latestIdx === existingIdx && existing.answered) return;
-        if (latestAt <= existingAt) return;
       }
       state.positions[key] = {
         id: queue[latestIdx].id,
         idx: latestIdx,
         answered: true,
         done: latestIdx >= queue.length - 1,
-        updatedAt: Number(latest.updatedAt) || Date.now()
+        updatedAt: latestStamp
       };
       changed = true;
     });
@@ -638,6 +640,7 @@
       state.sessionWrong++;
     }
     rec.updatedAt = Date.now();
+    if (state.mode === 'seq') rec.seqUpdatedAt = rec.updatedAt;
     saveRecords();
     saveCurrentPosition(true, false);
     $('q-result').textContent = isCorrect ? '回答正确' : '回答错误';
