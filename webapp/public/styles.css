@@ -173,6 +173,43 @@ button { cursor: pointer; }
   grid-template-columns: 1fr 1fr;
   gap: 11px;
 }
+.resume-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 11px 12px;
+  border: 1px solid #bfd3ff;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f2f7ff, #fbfdff);
+}
+.resume-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+.resume-kicker {
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.resume-main b {
+  color: #12233f;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resume-main small { color: #52627a; font-size: 11.5px; }
+.resume-box .text-btn { flex: none; color: #1d4ed8; white-space: nowrap; }
 .mode {
   display: flex;
   align-items: center;
