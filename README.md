@@ -4,6 +4,20 @@
 
 > 这是网页版主项目。仓库不包含个人做题进度、API Key 或原始 PDF。
 
+## ⚠️ 题库数据未包含在仓库
+
+按“只上传代码/文档”的选择，`webapp/public/questions.js` 和 `webapp/public/questions.json` **没有提交**，并已加入 `.gitignore`，避免题库和个人数据误传。
+
+仓库可以直接查看、修改代码；本地运行时，请从完整交付 zip 中把这两个文件复制到 `webapp/public/`：
+
+```powershell
+# 假设完整交付包已解压到 D:\AAAA找工作\综合测试文件
+Copy-Item "D:\AAAA找工作\综合测试文件\webapp\public\questions.js"  ".\webapp\public\"
+Copy-Item "D:\AAAA找工作\综合测试文件\webapp\public\questions.json" ".\webapp\public\"
+```
+
+如果只克隆仓库而不放题库，页面会因为没有 `questions.js` 而无法加载题目，这是预期行为。
+
 ## 功能
 
 - 846 题，四个来源可筛选：真题回忆版、CSJ 首批真题、长三角高频题、魔都教师题库
@@ -17,7 +31,7 @@
 
 ## 快速启动
 
-需要 Node.js 22 或更高版本。
+需要 Node.js 22 或更高版本。先把题库文件放回 `webapp/public/`（见上），然后：
 
 ```powershell
 cd webapp
@@ -48,6 +62,7 @@ webapp/
 - AI 请求经本机 `server.mjs` 转发到用户填写的接口，不写日志、不落盘。
 - 语音识别由浏览器厂商提供，音频不经过本项目服务器。
 - 进度数据只在本机/局域网内使用；不要把服务端口转发到公网。
+- 本仓库为私有仓库；题库文件仍只保留在本地完整交付包中。
 
 ## 测试
 
@@ -63,3 +78,7 @@ node tools/test-voice.mjs
 ## 题库说明
 
 题库来自四份扫描件 OCR，已做结构校验、去重和人工修正，仍可能有错字或串题。答题页的「纠错」只改本机副本，不影响原始文件。
+
+## 交付包
+
+完整可运行版本（含题库）仍保留在本地 `教师招聘刷题_网页版.zip`，不随仓库提交。
