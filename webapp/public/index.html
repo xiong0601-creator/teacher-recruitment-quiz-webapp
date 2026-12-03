@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#16283f" />
+  <title>教师招聘综合测试 · 刷题</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" id="brand-home" type="button" aria-label="返回首页">
+        <span class="brand-mark">师</span>
+        <span class="brand-text">
+          <strong>教师招聘 · 综合测试</strong>
+          <small>上海教师招聘刷题</small>
+        </span>
+      </button>
+      <nav class="topnav">
+        <button type="button" data-view="home">刷题</button>
+        <button type="button" id="nav-wrong">错题本</button>
+        <button type="button" data-view="settings">AI 设置</button>
+      </nav>
+    </header>
+
+    <main class="main">
+      <!-- 首页 -->
+      <section id="view-home" class="view">
+        <div class="hero">
+          <span class="eyebrow">SHANGHAI TEACHER EXAM</span>
+          <h1>把四份真题，刷成自己的题库</h1>
+          <p>846 题 · 答完立即判分 · 错题自动归档 · 自带 Key 生成 AI 解析</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="stat-total">-</b><span>总题量</span></div>
+          <div class="stat"><b id="stat-answered">0</b><span>已练题</span></div>
+          <div class="stat"><b id="stat-accuracy">0%</b><span>正确率</span></div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>选择题库</h2>
+            <span class="muted" id="source-summary"></span>
+          </div>
+          <div class="chips" id="source-chips"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>开始练习</h2>
+            <span class="muted">点一下直接进入</span>
+          </div>
+          <div class="mode-grid">
+            <button class="mode mode-blue" type="button" data-mode="seq">
+              <span class="mode-icon">序</span>
+              <span class="mode-body"><b>顺序练习</b><small>按题号从头过一遍</small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+            <button class="mode mode-purple" type="button" data-mode="random">
+              <span class="mode-icon">随</span>
+              <span class="mode-body"><b>随机练习</b><small>打乱顺序随机抽题</small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+            <button class="mode mode-red" type="button" data-mode="wrong">
+              <span class="mode-icon">错</span>
+              <span class="mode-body"><b>错题重练</b><small>只练做错过的题 <em id="home-wrong-count">0</em></small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+            <button class="mode mode-amber" type="button" data-mode="fav">
+              <span class="mode-icon">藏</span>
+              <span class="mode-body"><b>收藏练习</b><small>只练标了收藏的题 <em id="home-fav-count">0</em></small></span>
+              <span class="mode-arrow">›</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="home-actions">
+          <button class="ghost" type="button" id="btn-wrong-list">查看错题本</button>
+          <button class="ghost" type="button" id="btn-settings">AI 解析设置</button>
+          <button class="ghost" type="button" id="btn-clear">清空做题记录</button>
+        </div>
+
+        <p class="storage-hint" id="storage-hint">记录会自动保存在浏览器；启动本地服务后，还会同步到服务端，手机和电脑共用同一份记录。</p>
+
+        <p class="fineprint">
+          题库来自四份扫描件 OCR，已做结构校验、去重和 3 处人工修正；仍可能有错字或串题。答题页可点「纠错」改题干、选项和答案，保存后只影响你本机的题库，并同步到本地服务。AI 解析需要你自己的 API Key。
+        </p>
+      </section>
+
+      <!-- 答题 -->
+      <section id="view-quiz" class="view hidden">
+        <div class="quiz-top">
+          <button class="text-btn" type="button" id="quiz-back">← 返回</button>
+          <div class="quiz-meta"><b id="quiz-mode">顺序练习</b><span id="quiz-counter">1 / 1</span></div>
+          <button class="text-btn" type="button" id="quiz-fix">纠错</button>
+        </div>
+        <div class="progress"><i id="quiz-progress"></i></div>
+
+        <article class="card question-card" id="quiz-card">
+          <div class="tags">
+            <span class="tag" id="q-source">题库</span>
+            <span class="tag tag-year" id="q-year"></span>
+            <span class="tag tag-id" id="q-id"></span>
+            <span class="tag tag-fixed hidden" id="q-fixed">已修正</span>
+            <span class="tag tag-check hidden" id="q-check">待核对</span>
+          </div>
+          <h2 class="stem" id="q-stem"></h2>
+          <div class="options" id="q-options"></div>
+
+          <div class="feedback hidden" id="q-feedback">
+            <div class="result-line" id="q-result"></div>
+            <div class="answer-line" id="q-answer"></div>
+            <div class="explain">
+              <h3>题库解析</h3>
+              <p id="q-explanation"></p>
+            </div>
+            <div class="ai-box">
+              <div class="ai-head">
+                <h3>AI 独立解读</h3>
+                <div class="ai-actions">
+                  <button class="small-btn" type="button" id="btn-ai">生成解析</button>
+                  <button class="text-btn hidden" type="button" id="btn-ai-force">重新分析</button>
+                </div>
+              </div>
+              <p class="ai-hint" id="ai-hint">不点按钮不会调用 API。点「生成解析」才会请求 AI，用来节省 Key 额度；追问也需要手动发送。</p>
+              <div class="ai-text hidden" id="q-ai-text"></div>
+            </div>
+
+            <div class="followup">
+              <div class="followup-head">
+                <h3>继续追问 AI</h3>
+                <button class="small-btn" type="button" id="btn-followup-toggle">展开对话</button>
+              </div>
+              <p class="ai-hint">可以问“为什么不是 B”“这条法条怎么记”“再举一个例子”。支持文字或浏览器语音输入。</p>
+              <div class="followup-panel hidden" id="followup-panel">
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-input-row">
+                  <button class="mic-btn" type="button" id="btn-mic" title="语音输入">🎤</button>
+                  <textarea id="chat-input" rows="1" placeholder="追问这道题，例如：为什么 D 不对？"></textarea>
+                  <button class="primary small" type="button" id="btn-send">发送</button>
+                </div>
+                <p class="chat-hint" id="chat-hint">Enter 发送，Shift+Enter 换行。语音识别由浏览器提供，录音会交给浏览器厂商识别；不使用语音则不会上传音频。</p>
+              </div>
+            </div>
+
+            <div class="feedback-actions">
+              <button class="text-btn" type="button" id="btn-report">答案或解析存疑？标记复核</button>
+              <button class="text-btn" type="button" id="btn-fix">纠错</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card done-card hidden" id="done-card">
+          <div class="done-emoji">✓</div>
+          <h2>本轮完成</h2>
+          <p class="done-line"><b id="done-total">0</b> 题 · 答对 <b id="done-right">0</b> · 正确率 <b id="done-accuracy">0%</b></p>
+          <div class="done-actions">
+            <button class="ghost" type="button" id="done-again">再来一轮</button>
+            <button class="primary" type="button" id="done-home">返回首页</button>
+          </div>
+        </article>
+
+        <div class="quiz-bottom" id="quiz-bottom">
+          <button class="ghost fav-btn" type="button" id="btn-fav">☆ 收藏</button>
+          <button class="primary next-btn" type="button" id="btn-next">下一题</button>
+        </div>
+      </section>
+
+      <!-- 错题 / 收藏列表 -->
+      <section id="view-list" class="view hidden">
+        <div class="list-top">
+          <button class="text-btn" type="button" id="list-back">← 返回</button>
+          <h2 id="list-title">错题本</h2>
+          <span class="muted" id="list-subtitle"></span>
+        </div>
+        <div class="list-items" id="list-items"></div>
+        <div class="list-actions">
+          <button class="primary" type="button" id="list-practice">开始重练</button>
+        </div>
+      </section>
+
+      <!-- BYOK 设置 -->
+      <section id="view-settings" class="view hidden">
+        <div class="settings-head">
+          <div>
+            <h1>AI 解析设置（BYOK）</h1>
+            <p>使用你自己的 OpenAI 兼容接口。先测试连接，再拉取模型列表。Key 只保存在本机浏览器，不上传到任何第三方。</p>
+          </div>
+          <button class="text-btn" type="button" data-view="home">← 返回刷题</button>
+        </div>
+
+        <div class="file-warning hidden" id="file-warning">
+          当前是直接双击打开的本地文件，AI 请求无法发送。请用启动脚本运行本地服务后，通过 <code>http://127.0.0.1:8787</code> 打开；只刷题不生成 AI 解析的话可以继续用。
+        </div>
+
+        <div class="panel">
+          <label class="label">快速选择服务商</label>
+          <div class="chips" id="preset-list"></div>
+
+          <label class="label" for="cfg-base">接口地址（Base URL）</label>
+          <input class="input" id="cfg-base" type="url" placeholder="https://api.deepseek.com/v1" autocomplete="off" />
+          <p class="hint">可填域名、/v1，或完整的 /chat/completions；保存时会自动归一化，少了 /v1 会自动补。</p>
+
+          <label class="label" for="cfg-key">API Key</label>
+          <div class="row">
+            <input class="input" id="cfg-key" type="password" placeholder="sk-..." autocomplete="off" />
+            <button class="ghost small" type="button" id="toggle-key">显示</button>
+          </div>
+
+          <label class="label" for="cfg-model">模型名称</label>
+          <div class="row">
+            <input class="input" id="cfg-model" list="model-options" placeholder="deepseek-chat" autocomplete="off" />
+            <button class="ghost small" type="button" id="btn-test">测试连接</button>
+          </div>
+          <datalist id="model-options"></datalist>
+          <p class="hint" id="model-hint">测试成功后会拉取模型列表，可下拉选择或手填。</p>
+
+          <div class="probe-result hidden" id="probe-result"></div>
+
+          <div class="settings-actions">
+            <button class="primary" type="button" id="btn-save">保存并使用</button>
+            <button class="ghost" type="button" id="btn-clear-config">清除 Key</button>
+          </div>
+          <p class="status" id="settings-status"></p>
+        </div>
+
+        <div class="panel tips">
+          <h3>使用前必看</h3>
+          <ul>
+            <li>浏览器只能把 Key 存在本机 localStorage，无法做到服务端加密；请用可随时吊销的 Key，不要用主账号 Key。</li>
+            <li>AI 请求会经过你本机的 <code>server.mjs</code> 转发（解决浏览器 CORS），Key 只经过内存，不写日志、不落盘。</li>
+            <li>AI 解析按题目缓存，只存本机；点「重新分析」会覆盖旧结果。</li>
+            <li>AI 结论仅用于学习参考，法规题请以现行权威文本为准。</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">题库仅供个人备考练习 · 本地运行，无账号、无上传</footer>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <noscript>这个页面需要启用 JavaScript。</noscript>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
