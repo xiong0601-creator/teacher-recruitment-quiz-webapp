@@ -52,10 +52,18 @@
             <h2>开始练习</h2>
             <span class="muted">点一下直接进入</span>
           </div>
+          <div class="resume-box hidden" id="resume-box">
+            <button class="resume-main" type="button" id="btn-resume">
+              <span class="resume-kicker">继续上次</span>
+              <b id="resume-title">继续练习</b>
+              <small id="resume-sub"></small>
+            </button>
+            <button class="text-btn" type="button" id="btn-resume-restart">从头开始</button>
+          </div>
           <div class="mode-grid">
             <button class="mode mode-blue" type="button" data-mode="seq">
               <span class="mode-icon">序</span>
-              <span class="mode-body"><b>顺序练习</b><small>按题号从头过一遍</small></span>
+              <span class="mode-body"><b>顺序练习</b><small id="seq-hint">按题号从头过一遍</small></span>
               <span class="mode-arrow">›</span>
             </button>
             <button class="mode mode-purple" type="button" data-mode="random">
