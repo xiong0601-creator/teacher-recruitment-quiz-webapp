@@ -1,0 +1,51 @@
+{
+  "network": [
+    {
+      "asset": "/",
+      "bytes": 12137,
+      "medianMs": 3.56,
+      "minMs": 2
+    },
+    {
+      "asset": "/styles.css",
+      "bytes": 19901,
+      "medianMs": 2.09,
+      "minMs": 1.61
+    },
+    {
+      "asset": "/app.js",
+      "bytes": 45023,
+      "medianMs": 2.47,
+      "minMs": 1.86
+    },
+    {
+      "asset": "/questions.js",
+      "bytes": 379678,
+      "medianMs": 5.58,
+      "minMs": 4.12
+    }
+  ],
+  "parse": {
+    "questionsJs": 0.82,
+    "questionsJson": 0.52
+  },
+  "load": {
+    "firstLoadJsdom": 295.97,
+    "heavyLoadJsdom": 320.49
+  },
+  "actions": {
+    "domAfterLoad": 197,
+    "homeRerender": 2.22,
+    "startSeq": 15.44,
+    "answerAndNext": 3.71,
+    "settings": 2.28,
+    "homeAgain": 1.42
+  },
+  "heavyActions": {
+    "homeWith846Records": 1.93,
+    "wrongList846": 70.22,
+    "listDomNodes": 4427,
+    "listItems": 846,
+    "detailFromList": 2.7
+  }
+}
