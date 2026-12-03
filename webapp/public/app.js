@@ -14,6 +14,7 @@
     records: 'web_quiz_records_v1',
     recordsBackup: 'web_quiz_records_v1_backup',
     fixes: 'web_quiz_fixes_v1',
+    positions: 'web_quiz_positions_v1',
     ai: 'web_ai_cache_v1',
     chats: 'web_ai_chats_v1',
     cfg: 'web_byok_v1'
@@ -92,6 +93,7 @@
     sessionWrong: 0,
     records: loadRecords(),
     fixes: load(LS.fixes, {}),
+    positions: load(LS.positions, {}),
     aiCache: load(LS.ai, {}),
     chats: load(LS.chats, {}),
     cfg: load(LS.cfg, null),
@@ -126,6 +128,10 @@
     if (persist(LS.records, state.records)) persist(LS.recordsBackup, state.records);
     queueProgressSync();
   }
+  function savePositions() {
+    persist(LS.positions, state.positions);
+    queueProgressSync();
+  }
 
   var syncTimer = null;
 
@@ -139,7 +145,8 @@
   function hasAnyProgress() {
     return Object.keys(state.records || {}).length > 0
       || Object.keys(state.fixes || {}).length > 0
-      || Object.keys(state.chats || {}).length > 0;
+      || Object.keys(state.chats || {}).length > 0
+      || Object.keys(state.positions || {}).length > 0;
   }
 
   function mergeByUpdatedAt(local, remote) {
@@ -181,6 +188,7 @@
       records: clear ? {} : state.records,
       fixes: clear ? {} : state.fixes,
       chats: clear ? {} : state.chats,
+      positions: clear ? {} : state.positions,
       clear: !!clear
     };
   }
@@ -248,10 +256,13 @@
         state.records = mergeByUpdatedAt(state.records, remote.records);
         state.fixes = mergeByUpdatedAt(state.fixes, remote.fixes);
         state.chats = mergeChats(state.chats, remote.chats);
+        state.positions = mergeByUpdatedAt(state.positions, remote.positions);
+        seedPositions();
         persist(LS.records, state.records);
         persist(LS.recordsBackup, state.records);
         persist(LS.fixes, state.fixes);
         persist(LS.chats, state.chats);
+        persist(LS.positions, state.positions);
         renderHome();
         if (state.view === 'list') renderList();
         setStorageHint('已同步本机进度（手机/电脑共用）', 'ok');
@@ -354,6 +365,27 @@
     }).join('');
     var current = chips.filter(function (x) { return x.id === state.source; })[0] || chips[0];
     $('source-summary').textContent = '当前：' + current.name + ' · ' + current.count + ' 题';
+
+    var info = resumeInfo();
+    var box = $('resume-box');
+    var seqHint = $('seq-hint');
+    if (info) {
+      var sourceName = state.source === 'all' ? '全部题库' : renderSourceName(state.source);
+      box.classList.remove('hidden');
+      $('btn-resume').setAttribute('data-resume-done', info.done ? '1' : '0');
+      if (info.done) {
+        $('resume-title').textContent = sourceName + ' · 本轮已完成';
+        $('resume-sub').textContent = '共 ' + info.queue.length + ' 题，点一下从头再来';
+        seqHint.textContent = '本轮已完成，点一下重新开始';
+      } else {
+        $('resume-title').textContent = sourceName + ' · 继续第 ' + (info.next + 1) + ' 题';
+        $('resume-sub').textContent = '上次做到第 ' + (info.index + 1) + ' 题 · 共 ' + info.queue.length + ' 题';
+        seqHint.textContent = '继续上次 · 第 ' + (info.next + 1) + ' 题';
+      }
+    } else {
+      box.classList.add('hidden');
+      seqHint.textContent = '按题号从头过一遍';
+    }
   }
 
   function renderSourceName(id) {
@@ -383,19 +415,130 @@
     return list;
   }
 
-  function startQuiz(mode) {
+  function startQuiz(mode, opts) {
     var queue = buildQueue(mode);
     if (!queue.length) {
       toast(mode === 'wrong' ? '还没有错题，先做几题吧' : mode === 'fav' ? '还没有收藏的题' : '这个题库没有题目');
       return;
     }
+    var fromStart = !!(opts && opts.fromStart);
     state.mode = mode;
     state.queue = queue;
-    state.idx = 0;
+    state.idx = mode === 'seq' && !fromStart ? resumeIndex(queue) : 0;
     state.sessionRight = 0;
     state.sessionWrong = 0;
     switchView('quiz');
     renderQuestion();
+    if (mode === 'seq' && !fromStart) {
+      var p = savedPosition();
+      if (p && (p.done || (p.answered && p.idx >= queue.length - 1))) {
+        toast('这一轮已经完成，从头开始');
+      } else if (state.idx > 0) {
+        toast('已继续上次：第 ' + (state.idx + 1) + ' 题');
+      }
+    }
+  }
+
+  function savedPosition() {
+    var p = state.positions && state.positions[state.source];
+    return p && typeof p === 'object' ? p : null;
+  }
+
+  function positionIndex(queue, p) {
+    if (!p) return -1;
+    if (p.id) {
+      for (var i = 0; i < queue.length; i++) {
+        if (queue[i].id === p.id) return i;
+      }
+    }
+    if (Number.isInteger(p.idx)) {
+      return Math.min(Math.max(p.idx, 0), queue.length - 1);
+    }
+    return -1;
+  }
+
+  function resumeIndex(queue) {
+    var p = savedPosition();
+    if (!p || p.done) return 0;
+    var i = positionIndex(queue, p);
+    if (i < 0) return 0;
+    if (p.answered) i++;
+    if (i >= queue.length) return 0;
+    return i;
+  }
+
+  function resumeInfo() {
+    var p = savedPosition();
+    if (!p) return null;
+    var queue = buildQueue('seq');
+    var i = positionIndex(queue, p);
+    if (i < 0) return null;
+    var next = p.answered ? i + 1 : i;
+    var done = !!p.done || next >= queue.length;
+    return { p: p, queue: queue, index: i, next: done ? queue.length : next, done: done };
+  }
+
+  function saveCurrentPosition(answered, done) {
+    if (state.mode !== 'seq' || !state.source) return;
+    if (!state.current && !done) return;
+    var p = {
+      idx: state.idx,
+      answered: !!answered,
+      done: !!done,
+      updatedAt: Date.now()
+    };
+    if (state.current) p.id = state.current.id;
+    state.positions[state.source] = p;
+    savePositions();
+  }
+
+  function queueForSource(source) {
+    var list = DATA.questions.filter(function (q) {
+      return source === 'all' || q.source === source;
+    });
+    list.sort(function (a, b) { return String(a.id).localeCompare(String(b.id)); });
+    return list;
+  }
+
+  // 兼容已经做过题、但还没有 positions 的旧数据：
+  // 用每个题库里最后作答的题推断“上次做到哪里”，避免升级后又从第一题开始。
+  function seedPositions() {
+    state.positions = state.positions || {};
+    var keys = ['all'].concat(DATA.sources.map(function (s) { return s.id; }));
+    var changed = false;
+    keys.forEach(function (key) {
+      var queue = queueForSource(key);
+      var latest = null;
+      var latestIdx = -1;
+      for (var i = 0; i < queue.length; i++) {
+        var rec = getRecord(queue[i].id);
+        if (!rec || !rec.times) continue;
+        if (!latest || (Number(rec.updatedAt) || 0) >= (Number(latest.updatedAt) || 0)) {
+          latest = rec;
+          latestIdx = i;
+        }
+      }
+      if (!latest || latestIdx < 0) return;
+      var existing = state.positions[key];
+      if (existing) {
+        var existingIdx = positionIndex(queue, existing);
+        var latestAt = Number(latest.updatedAt) || 0;
+        var existingAt = Number(existing.updatedAt) || 0;
+        // 只允许把位置往前补，不能被错题重练等更早的作答拉回旧位置。
+        if (existingIdx >= 0 && latestIdx < existingIdx) return;
+        if (existingIdx >= 0 && latestIdx === existingIdx && existing.answered) return;
+        if (latestAt <= existingAt) return;
+      }
+      state.positions[key] = {
+        id: queue[latestIdx].id,
+        idx: latestIdx,
+        answered: true,
+        done: latestIdx >= queue.length - 1,
+        updatedAt: Number(latest.updatedAt) || Date.now()
+      };
+      changed = true;
+    });
+    if (changed) persist(LS.positions, state.positions);
   }
 
   function renderQuestion() {
@@ -404,6 +547,7 @@
     var q = applyFixes(raw);
     state.current = q;
     state.answered = false;
+    saveCurrentPosition(false, false);
 
     $('quiz-mode').textContent = MODE_NAMES[state.mode] || '练习';
     $('quiz-counter').textContent = (state.idx + 1) + ' / ' + state.queue.length;
@@ -495,7 +639,7 @@
     }
     rec.updatedAt = Date.now();
     saveRecords();
-
+    saveCurrentPosition(true, false);
     $('q-result').textContent = isCorrect ? '回答正确' : '回答错误';
     $('q-result').className = 'result-line ' + (isCorrect ? 'right' : 'wrong');
     $('q-answer').textContent = '正确答案：' + KEYS[correct] + ' ' + (q.options[correct] || '');
@@ -508,6 +652,7 @@
   function nextQuestion() {
     if (!state.answered) { toast('先选一个答案'); return; }
     if (state.idx >= state.queue.length - 1) {
+      saveCurrentPosition(true, true);
       showDone();
       return;
     }
@@ -1162,8 +1307,10 @@
   }
 
   function clearRecords() {
-    if (!confirm('清空做题记录、错题和收藏？本机题目修正不会被清除。')) return;
+    if (!confirm('清空做题记录、错题、收藏和「继续上次」进度？本机题目修正不会被清除。')) return;
     state.records = {};
+    state.positions = {};
+    persist(LS.positions, state.positions);
     saveRecords();
     try { localStorage.removeItem(LS.recordsBackup); } catch (e) {}
     clearTimeout(syncTimer);
@@ -1191,6 +1338,13 @@
 
     document.querySelectorAll('.mode[data-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () { startQuiz(btn.getAttribute('data-mode')); });
+    });
+
+    $('btn-resume').addEventListener('click', function () {
+      startQuiz('seq', { fromStart: this.getAttribute('data-resume-done') === '1' });
+    });
+    $('btn-resume-restart').addEventListener('click', function () {
+      startQuiz('seq', { fromStart: true });
     });
 
     $('q-options').addEventListener('click', function (e) {
@@ -1273,6 +1427,7 @@
     $('btn-clear-config').addEventListener('click', clearConfig);
   }
 
+  seedPositions();
   renderHome();
   bind();
   switchView('home');
