@@ -2,7 +2,7 @@
 import { JSDOM } from 'jsdom';
 import assert from 'node:assert';
 
-const BASE = 'http://127.0.0.1:8787';
+const BASE = process.env.BASE || 'http://127.0.0.1:8787';
 const dom = await JSDOM.fromURL(BASE + '/', {
   runScripts: 'dangerously',
   resources: 'usable',
